@@ -1,0 +1,9 @@
+{
+  "name": "cockpit-conformite-rag",
+  "private": true,
+  "scripts": {
+    "test": "node --test",
+    "eval": "node --env-file=.env evals/recherche.mjs"
+  },
+  "engines": { "node": ">=22" }
+}

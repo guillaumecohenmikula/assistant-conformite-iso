@@ -1,0 +1,5 @@
+# Local Netlify folder
+.netlify
+# Secrets et dependances : jamais suivis, jamais mis en ligne.
+.env
+node_modules/
