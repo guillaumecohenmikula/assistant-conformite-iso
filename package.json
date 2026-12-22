@@ -1,6 +1,7 @@
 {
-  "name": "cockpit-conformite-rag",
+  "name": "assistant-conformite-iso",
   "private": true,
+  "type": "module",
   "scripts": {
     "test": "node --test",
     "eval": "node --env-file=.env evals/recherche.mjs"

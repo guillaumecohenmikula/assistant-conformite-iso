@@ -1,60 +1,29 @@
-// Fonction serverless "embed" (marche B1).
-// Transforme un ou plusieurs textes en vecteurs (embeddings) via Voyage AI.
-// La cle Voyage vit ici, cote serveur, jamais dans le navigateur (comme la cle Claude).
-// Un embedding = une liste de nombres qui capture le SENS du texte ; deux textes
-// proches par le sens ont des vecteurs proches (base du RAG).
+// Vectorise les documents du registre (bouton "Indexer") et les questions de l'evaluation.
+// Reserve au compte connecte : l'adresse est publique, l'appel est facture.
+import { vectoriser } from "../lib/recherche.js";
+import { estConnecte } from "../lib/registre.js";
 
-const MODELE = "voyage-3.5-lite"; // modele d'embeddings (petit, economique). Modifiable ici.
+const erreur = (statut, message) => Response.json({ erreur: message }, { status: statut });
 
-exports.handler = async function (event) {
-  if (event.httpMethod !== "POST") {
-    return { statusCode: 405, body: JSON.stringify({ erreur: "Methode non autorisee" }) };
-  }
-
-  const cle = process.env.VOYAGE_API_KEY;
-  if (!cle) {
-    return { statusCode: 500, body: JSON.stringify({ erreur: "Cle Voyage absente cote serveur" }) };
-  }
-
-  // On accepte une liste de textes (pour embedder plusieurs documents d'un coup).
-  let textes;
+export default async (req) => {
+  if (req.method !== "POST") return erreur(405, "Methode non autorisee");
   try {
-    textes = JSON.parse(event.body).textes;
-  } catch (e) {
-    return { statusCode: 400, body: JSON.stringify({ erreur: "Corps de requete invalide" }) };
-  }
-  if (!Array.isArray(textes) || textes.length === 0) {
-    return { statusCode: 400, body: JSON.stringify({ erreur: "Aucun texte a embedder" }) };
-  }
-  // Garde-fous cote serveur (URL publique) : borne le volume envoye a Voyage.
-  if (textes.length > 50) {
-    return { statusCode: 400, body: JSON.stringify({ erreur: "Trop de textes (max 50)" }) };
-  }
-  if (textes.some(t => typeof t !== "string" || t.length > 2000)) {
-    return { statusCode: 400, body: JSON.stringify({ erreur: "Texte invalide ou trop long (max 2000 caracteres)" }) };
-  }
-
-  try {
-    const reponseApi = await fetch("https://api.voyageai.com/v1/embeddings", {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        "authorization": "Bearer " + cle
-      },
-      body: JSON.stringify({ model: MODELE, input: textes })
-    });
-
-    if (!reponseApi.ok) {
-      console.error("API Voyage", reponseApi.status, await reponseApi.text());
-      return { statusCode: 502, body: JSON.stringify({ erreur: "Erreur de l'API Voyage" }) };
+    if (!(await estConnecte(req))) return erreur(401, "Connexion requise");
+    const { textes, usage } = (await req.json().catch(() => null)) ?? {};
+    if (!Array.isArray(textes) || !textes.length) return erreur(400, "Aucun texte a vectoriser");
+    if (textes.length > 50) return erreur(400, "Trop de textes (max 50)");
+    if (textes.some((t) => typeof t !== "string" || t.length > 2000)) {
+      return erreur(400, "Texte invalide ou trop long (max 2000 caracteres)");
     }
-
-    const donnees = await reponseApi.json();
-    // On renvoie un vecteur par texte, dans le meme ordre.
-    const vecteurs = donnees.data.map(objet => objet.embedding);
-    return { statusCode: 200, body: JSON.stringify({ vecteurs }) };
+    if (!["query", "document"].includes(usage)) return erreur(400, "Usage attendu : query ou document");
+    return Response.json({ vecteurs: await vectoriser(textes, usage) });
   } catch (e) {
-    console.error("Echec de l'appel Voyage", e);
-    return { statusCode: 500, body: JSON.stringify({ erreur: "Echec de l'appel" }) };
+    console.error("Vectorisation en echec :", e);
+    return erreur(502, "Vectorisation momentanement indisponible");
   }
+};
+
+export const config = {
+  path: "/api/embed",
+  rateLimit: { windowLimit: 10, windowSize: 60, aggregateBy: ["ip", "domain"] },
 };

@@ -1993,7 +1993,7 @@ demarrer();
       border:1px solid #4a6cf7;border-radius:8px;background:#fff;color:#4a6cf7;font-weight:700;
       cursor:pointer;font-size:12px">Indexer les documents (RAG)</button>
     <div id="ia-index-statut" style="margin-top:6px;font-size:12px;color:var(--muted,#6b7280)"></div>
-    <button id="ia-eval" style="margin-top:8px;width:100%;padding:8px;border:1px solid #10b981;
+    <button id="ia-eval" class="auth-only" style="margin-top:8px;width:100%;padding:8px;border:1px solid #10b981;
       border-radius:8px;background:#fff;color:#10b981;font-weight:700;cursor:pointer;font-size:12px">Éval RAG</button>
     <div id="ia-eval-statut" style="margin-top:6px;font-size:12px;color:var(--muted,#6b7280);white-space:pre-wrap"></div>
   </div>
@@ -2010,47 +2010,36 @@ demarrer();
       return dot / (Math.sqrt(na) * Math.sqrt(nb));
     }
 
+    // Vectorisation : reservee au compte connecte, on joint donc sa session.
+    async function appelerEmbed(textes, usage) {
+      const { data } = await db.auth.getSession();
+      return fetch("/api/embed", {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: "Bearer " + (data.session?.access_token || "") },
+        body: JSON.stringify({ textes, usage })
+      });
+    }
+
     btn.addEventListener("click", async () => {
       const question = champ.value.trim();
       if (!question) { sortie.textContent = "Ecris d'abord une question."; return; }
       btn.disabled = true;
-      sortie.textContent = "Recherche des documents pertinents...";
+      sortie.textContent = "Recherche dans le registre...";
       try {
-        // 1. Vecteur de la question (meme fonction embed que pour les documents).
-        const repEmb = await fetch("/.netlify/functions/embed", {
+        // Recherche et redaction se font cote serveur : on n'envoie que la question.
+        const rep = await fetch("/api/assistant", {
           method: "POST", headers: { "content-type": "application/json" },
-          body: JSON.stringify({ textes: [question] })
+          body: JSON.stringify({ question })
         });
-        const embData = await repEmb.json();
-        if (!embData.vecteurs) { sortie.textContent = "Erreur embedding : " + (embData.erreur || "inconnue"); return; }
-        const vecQ = embData.vecteurs[0];
-        // 2. On recupere les documents indexes (lecture publique).
-        const { data: docs, error } = await db.from("documents")
-          .select("codification,nom,resume,embedding").not("embedding", "is", null);
-        if (error) throw error;
-        if (!docs.length) { sortie.textContent = "Aucun document indexe. Clique d'abord sur Indexer."; return; }
-        // 3. Similarite question <-> chaque document, on garde les 3 meilleurs.
-        const top = docs
-          .map(d => ({ ...d, score: cosinus(vecQ, d.embedding) }))
-          .sort((a, b) => b.score - a.score)
-          .slice(0, 3);
-        // 4. (B3) On donne les 3 documents a Claude, qui repond a partir d'eux.
-        sortie.textContent = "Claude analyse les documents...";
-        const repClaude = await fetch("/.netlify/functions/assistant", {
-          method: "POST", headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            question,
-            documents: top.map(d => ({ codification: d.codification, nom: d.nom, resume: d.resume }))
-          })
-        });
-        const donneesC = await repClaude.json();
+        if (rep.status === 429) { sortie.textContent = "Trop de questions en peu de temps. Reessaie dans une minute."; return; }
+        const donneesC = await rep.json();
         if (!donneesC.reponse) { sortie.textContent = "Erreur : " + (donneesC.erreur || "inconnue"); return; }
         // Cout reel de l'appel. Haiku 4.5 : 1 $/M tokens en entree, 5 $/M en sortie.
         // Insight rep-06 : la sortie domine le cout.
         const u = donneesC.usage || { input_tokens: 0, output_tokens: 0 };
         const cout = (u.input_tokens / 1e6) * 1 + (u.output_tokens / 1e6) * 5;
         sortie.textContent = donneesC.reponse +
-          "\n\n— Sources consultees : " + top.map(d => d.codification).join(", ") +
+          "\n\n— Sources consultees : " + donneesC.sources.join(", ") +
           `\n— Cout : ${u.input_tokens} tokens entree + ${u.output_tokens} sortie ≈ ${cout.toFixed(6)} $`;
       } catch (e) {
         sortie.textContent = "Echec : " + (e.message || e);
@@ -2072,11 +2061,7 @@ demarrer();
         if (!docs.length) { statutIdx.textContent = "Aucun document a indexer."; return; }
         // 2. Un appel a la fonction embed pour TOUS les resumes d'un coup.
         const textes = docs.map(d => d.resume);
-        const rep = await fetch("/.netlify/functions/embed", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ textes })
-        });
+        const rep = await appelerEmbed(textes, "document");
         const donnees = await rep.json();
         if (!donnees.vecteurs) { statutIdx.textContent = "Erreur : " + (donnees.erreur || "inconnue"); return; }
         // 3. On range chaque vecteur dans sa ligne (ecriture reservee aux connectes).
@@ -2113,10 +2098,7 @@ demarrer();
       statutEval.textContent = "Eval en cours...";
       try {
         // 1. Un seul appel embed pour toutes les questions de test.
-        const rep = await fetch("/.netlify/functions/embed", {
-          method: "POST", headers: { "content-type": "application/json" },
-          body: JSON.stringify({ textes: CAS_EVAL.map(c => c.q) })
-        });
+        const rep = await appelerEmbed(CAS_EVAL.map(c => c.q), "query");
         const emb = await rep.json();
         if (!emb.vecteurs) { statutEval.textContent = "Erreur : " + (emb.erreur || "inconnue"); return; }
         // 2. Documents indexes.

@@ -1,83 +1,66 @@
-// Fonction serverless "assistant" (marche A2).
-// Elle tourne cote SERVEUR chez Netlify : la cle API Claude vit ici, dans une
-// variable d'environnement, et n'apparait JAMAIS dans le navigateur.
-// Le front envoie une question ; la fonction appelle Claude et renvoie la reponse.
+// Assistant conformite : question -> recherche dans le registre -> reponse sourcee.
+// Tout se passe cote serveur : le navigateur n'envoie qu'une question, il ne choisit
+// ni les documents ni les consignes donnees au modele.
+import { classer, vectoriser } from "../lib/recherche.js";
+import { lireDocuments } from "../lib/registre.js";
 
-exports.handler = async function (event) {
-  // On n'accepte que les requetes POST (le front envoie la question dans le corps).
-  if (event.httpMethod !== "POST") {
-    return { statusCode: 405, body: JSON.stringify({ erreur: "Methode non autorisee" }) };
-  }
+const NB_SOURCES = 3;
+const CONSIGNE =
+  "Tu es un assistant conformite integre a un cockpit qualite. Reponds UNIQUEMENT a partir des documents " +
+  "du registre fournis dans le message. Cite la codification des documents que tu utilises (ex: PRO-INC-008). " +
+  "Si la reponse ne figure pas dans les documents fournis, dis clairement que tu ne trouves pas l'information " +
+  "dans le registre, sans inventer. Les documents sont des resumes : s'ils traitent du sujet sans donner le detail " +
+  "demande, dis ce qu'ils couvrent et renvoie vers le document complet. N'ajoute aucun conseil, aucune etape et aucun " +
+  "interlocuteur qui ne soit pas ecrit dans les documents. Reponds en francais, en texte brut sans Markdown, " +
+  "de facon concise et professionnelle.";
 
-  // La cle est lue dans l'environnement, jamais ecrite dans le code.
-  const cle = process.env.ANTHROPIC_API_KEY;
-  if (!cle) {
-    return { statusCode: 500, body: JSON.stringify({ erreur: "Cle API absente cote serveur" }) };
-  }
+const erreur = (statut, message) => Response.json({ erreur: message }, { status: statut });
 
-  // On recupere la question ET les documents trouves par la recherche (RAG).
-  let question, documents;
-  try {
-    const corps = JSON.parse(event.body);
-    question = corps.question;
-    documents = corps.documents || [];
-  } catch (e) {
-    return { statusCode: 400, body: JSON.stringify({ erreur: "Corps de requete invalide" }) };
-  }
-  if (typeof question !== "string" || !question.trim()) {
-    return { statusCode: 400, body: JSON.stringify({ erreur: "Question vide" }) };
-  }
-  // Garde-fous cote serveur (la vraie barriere : cette URL est publique).
-  if (question.length > 500) {
-    return { statusCode: 400, body: JSON.stringify({ erreur: "Question trop longue (max 500 caracteres)" }) };
-  }
-  if (!Array.isArray(documents)) documents = [];
-  if (documents.length > 5) {
-    return { statusCode: 400, body: JSON.stringify({ erreur: "Trop de documents fournis (max 5)" }) };
-  }
-
-  // Le contenu vient du navigateur : sans borne, n'importe qui pourrait envoyer
-  // de tres longs textes et faire grimper la facture.
-  const champValide = (v, max) => typeof v === "string" && v.length <= max;
-  if (!documents.every(d => d && champValide(d.codification, 50) && champValide(d.nom, 200) && champValide(d.resume, 2000))) {
-    return { statusCode: 400, body: JSON.stringify({ erreur: "Document invalide ou trop long" }) };
-  }
-
-  // On assemble les documents fournis en un bloc de contexte pour Claude.
+async function demanderAClaude(question, documents) {
   const contexte = documents
     .map((d, i) => `Document ${i + 1} — ${d.codification} (${d.nom}) :\n${d.resume}`)
     .join("\n\n");
+  const rep = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-api-key": process.env.ANTHROPIC_API_KEY,
+      "anthropic-version": "2023-06-01",
+    },
+    body: JSON.stringify({
+      model: "claude-haiku-4-5",
+      max_tokens: 1024,
+      system: CONSIGNE,
+      messages: [{ role: "user", content: `Documents du registre :\n\n${contexte}\n\n---\n\nQuestion : ${question}` }],
+    }),
+  });
+  if (!rep.ok) throw new Error(`API Claude ${rep.status} : ${await rep.text()}`);
+  const { content, usage } = await rep.json();
+  return { reponse: content.map((b) => b.text || "").join(""), usage };
+}
+
+export default async (req) => {
+  if (req.method !== "POST") return erreur(405, "Methode non autorisee");
+  const corps = await req.json().catch(() => null);
+  const question = typeof corps?.question === "string" ? corps.question.trim() : "";
+  if (!question) return erreur(400, "Question vide");
+  if (question.length > 500) return erreur(400, "Question trop longue (max 500 caracteres)");
 
   try {
-    // Appel a l'API Claude, en mode RAG : il repond A PARTIR des documents fournis.
-    const reponseApi = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        "x-api-key": cle,
-        "anthropic-version": "2023-06-01"
-      },
-      body: JSON.stringify({
-        model: "claude-haiku-4-5",
-        max_tokens: 1024,
-        system: "Tu es un assistant conformite integre a un cockpit qualite. Reponds UNIQUEMENT a partir des documents du registre fournis dans le message. Cite la codification des documents que tu utilises (ex: PRO-INC-008). Si la reponse ne figure pas dans les documents fournis, dis clairement que tu ne trouves pas l'information dans le registre, sans inventer. Reponds en francais, de facon concise et professionnelle.",
-        messages: [{ role: "user", content: `Documents du registre :\n\n${contexte}\n\n---\n\nQuestion : ${question}` }]
-      })
-    });
-
-    if (!reponseApi.ok) {
-      // Le detail reste dans les logs serveur, il ne part pas vers le navigateur.
-      console.error("API Claude", reponseApi.status, await reponseApi.text());
-      return { statusCode: 502, body: JSON.stringify({ erreur: "Erreur de l'API Claude" }) };
-    }
-
-    const donnees = await reponseApi.json();
-    // La reponse texte de Claude est concatenee depuis les blocs de contenu.
-    const texte = donnees.content.map(bloc => bloc.text || "").join("");
-    // On renvoie aussi le decompte exact de tokens facture (usage) pour calculer le cout.
-    return { statusCode: 200, body: JSON.stringify({ reponse: texte, usage: donnees.usage }) };
+    const [[vecteur], documents] = await Promise.all([vectoriser([question], "query"), lireDocuments()]);
+    const sources = classer(vecteur, documents.filter((d) => d.embedding)).slice(0, NB_SOURCES);
+    if (!sources.length) return erreur(503, "Aucun document indexe");
+    const { reponse, usage } = await demanderAClaude(question, sources);
+    return Response.json({ reponse, usage, sources: sources.map((d) => d.codification) });
   } catch (e) {
-    console.error("Echec de l'appel Claude", e);
-    return { statusCode: 500, body: JSON.stringify({ erreur: "Echec de l'appel" }) };
+    // Le detail reste dans les logs serveur, il ne part pas vers le navigateur.
+    console.error("Assistant en echec :", e);
+    return erreur(502, "Assistant momentanement indisponible, reessaie dans une minute");
   }
+};
+
+// Limite appliquee par Netlify en production : au-dela, reponse 429.
+export const config = {
+  path: "/api/assistant",
+  rateLimit: { windowLimit: 10, windowSize: 60, aggregateBy: ["ip", "domain"] },
 };

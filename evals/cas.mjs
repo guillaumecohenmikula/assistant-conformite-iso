@@ -1,5 +1,7 @@
 // Verite terrain : question -> document qui doit remonter.
 // "facile" reprend les mots du document ; "difficile" les evite ou ouvre sur un document voisin.
+// "controle" : meme esprit que "difficile", ecrites avant d'essayer les ameliorations et jamais
+// utilisees pour les choisir. C'est ce niveau qui dit si un gain est reel.
 export const CAS = [
   { niveau: "facile", question: "comment sont sauvegardees les donnees ?", attendu: "PRO-SAU-009" },
   { niveau: "facile", question: "protection des donnees personnelles et RGPD", attendu: "PRO-RGPD-003" },
@@ -17,4 +19,12 @@ export const CAS = [
   { niveau: "difficile", question: "a partir de quel montant faut-il mettre plusieurs prestataires en concurrence ?", attendu: "PRO-ACH-004" },
   { niveau: "difficile", question: "ou jeter les produits chimiques ?", attendu: "MAN-HSE-006" },
   { niveau: "difficile", question: "qu'est-ce que les dirigeants doivent examiner chaque annee ?", attendu: "PRO-REV-018" },
+  { niveau: "controle", question: "mon disque dur est mort, je peux recuperer mes fichiers ?", attendu: "PRO-SAU-009" },
+  { niveau: "controle", question: "je commence lundi, qui me donne mon ordinateur ?", attendu: "GUI-ONB-012" },
+  { niveau: "controle", question: "ai-je le droit d'envoyer ce fichier a quelqu'un d'exterieur ?", attendu: "POL-CLA-017" },
+  { niveau: "controle", question: "l'auditeur a releve un probleme, qui doit le corriger et comment ?", attendu: "PRO-NC-016" },
+  { niveau: "controle", question: "comment garantir qu'un candidat n'est pas ecarte a cause de son age ?", attendu: "PRO-REC-011" },
+  { niveau: "controle", question: "combien peut-on depenser cette annee pour faire monter les equipes en competence ?", attendu: "PLA-FOR-014" },
+  { niveau: "controle", question: "qu'est-ce qui pourrait mal tourner dans l'entreprise, et avec quelle gravite ?", attendu: "CAR-RIS-015" },
+  { niveau: "controle", question: "quel document presente l'organisation de notre demarche qualite ?", attendu: "PRO-QSE-001" },
 ];
