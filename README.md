@@ -2,13 +2,21 @@
 
 [![Tests](https://github.com/guillaumecohenmikula/cockpit-conformite-rag/actions/workflows/tests.yml/badge.svg)](https://github.com/guillaumecohenmikula/cockpit-conformite-rag/actions/workflows/tests.yml)
 
-Suivre une certification ISO, c'est un registre de documents, des audits, des constats et des actions
-à relancer. Ce cockpit réunit le tout et ajoute un assistant qui répond aux questions **à partir du
-registre uniquement**, en citant les documents utilisés, ou qui dit qu'il ne trouve pas.
+**Problème.** Suivre une certification ISO, c'est jongler entre des documents, des audits, des constats
+et des actions à relancer, souvent dans des fichiers séparés.
 
-[Démo en ligne](https://leapp-ia.netlify.app) · Toutes les données et la nomenclature sont fictives.
+**Solution.** Un registre unique, des tableaux de bord, et un assistant IA qui répond à partir des
+documents du registre en citant ses sources, ou qui dit qu'il ne trouve pas.
+
+**Mon rôle.** Cadrage, conception et tests ; développement avec Claude Code.
+
+**[Voir la démo](https://leapp-ia.netlify.app)** (données et nomenclature fictives)
 
 ![Tableau de bord du cockpit](docs/apercu.png)
+
+---
+
+# Pour aller plus loin
 
 ## Fonctionnement
 
@@ -66,5 +74,4 @@ L'application lit la base de démonstration en lecture seule.
 ## Stack
 
 API Claude (Haiku 4.5), Voyage AI, Supabase (Postgres, authentification, temps réel), Netlify
-Functions, JavaScript sans framework. Conçu et piloté par Guillaume Cohen Mikula, développé avec
-Claude Code.
+Functions, JavaScript sans framework.
