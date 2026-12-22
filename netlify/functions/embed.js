@@ -6,20 +6,20 @@ import { estConnecte } from "../lib/registre.js";
 const erreur = (statut, message) => Response.json({ erreur: message }, { status: statut });
 
 export default async (req) => {
-  if (req.method !== "POST") return erreur(405, "Methode non autorisee");
+  if (req.method !== "POST") return erreur(405, "Méthode non autorisée");
   try {
     if (!(await estConnecte(req))) return erreur(401, "Connexion requise");
     const { textes, usage } = (await req.json().catch(() => null)) ?? {};
-    if (!Array.isArray(textes) || !textes.length) return erreur(400, "Aucun texte a vectoriser");
+    if (!Array.isArray(textes) || !textes.length) return erreur(400, "Aucun texte à vectoriser");
     if (textes.length > 50) return erreur(400, "Trop de textes (max 50)");
     if (textes.some((t) => typeof t !== "string" || t.length > 2000)) {
-      return erreur(400, "Texte invalide ou trop long (max 2000 caracteres)");
+      return erreur(400, "Texte invalide ou trop long (2000 caractères au plus)");
     }
     if (!["query", "document"].includes(usage)) return erreur(400, "Usage attendu : query ou document");
     return Response.json({ vecteurs: await vectoriser(textes, usage) });
   } catch (e) {
     console.error("Vectorisation en echec :", e);
-    return erreur(502, "Vectorisation momentanement indisponible");
+    return erreur(502, "Vectorisation momentanément indisponible");
   }
 };
 

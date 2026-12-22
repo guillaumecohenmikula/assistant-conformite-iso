@@ -17,6 +17,9 @@ const REGISTRE = [
   { codification: "E-5", nom: "Non indexe", resume: "Texte E", embedding: null },
 ];
 const usage = { input_tokens: 100, output_tokens: 20 };
+const jsonClaude = (o, stop_reason = "end_turn") =>
+  Response.json({ content: [{ type: "text", text: JSON.stringify(o) }], usage, stop_reason });
+const REPONSE = { couverture: "complete", reponse: "Voir B-2.", citations: [{ code: "B-2", extrait: "Texte B" }] };
 const fetchReel = globalThis.fetch;
 const erreurReelle = console.error;
 let appels, services;
@@ -29,7 +32,7 @@ beforeEach(() => {
     "/rest/v1/documents": () => Response.json(REGISTRE),
     "/auth/v1/user": () => new Response("{}", { status: 401 }),
     "/v1/embeddings": (c) => Response.json({ data: c.input.map(() => ({ embedding: [1, 0] })) }),
-    "/v1/messages": () => Response.json({ content: [{ type: "text", text: "Voir B-2." }], usage }),
+    "/v1/messages": () => jsonClaude(REPONSE),
   };
   globalThis.fetch = async (url, options = {}) => {
     const chemin = new URL(url).pathname;
@@ -50,17 +53,32 @@ const connecte = { authorization: "Bearer jeton" };
 
 test("l'assistant choisit les 3 documents les plus proches et cite ses sources", async () => {
   const r = await poster(assistant, { question: "Ma question" });
-  assert.deepEqual(r.corps, { reponse: "Voir B-2.", usage, sources: ["B-2", "C-3", "A-1"] });
+  assert.deepEqual(r.corps, { ...REPONSE, usage, sources: ["B-2", "C-3", "A-1"] });
   assert.equal(vers("/v1/embeddings")[0].corps.input_type, "query");
   const { corps } = vers("/v1/messages")[0];
   assert.match(corps.messages[0].content, /B-2 \(Proche\)/);
   assert.doesNotMatch(corps.messages[0].content, /D-4|E-5/);
-  assert.match(corps.system, /UNIQUEMENT a partir des documents/);
+  assert.match(corps.system, /uniquement à partir des documents/);
 });
 
 test("le navigateur ne peut pas imposer ses propres documents", async () => {
   await poster(assistant, { question: "Q", documents: [{ codification: "PIRATE", nom: "x", resume: "x" }] });
   assert.doesNotMatch(vers("/v1/messages")[0].corps.messages[0].content, /PIRATE/);
+});
+
+test("les citations inventees par le modele sont retirees", async () => {
+  services["/v1/messages"] = () => jsonClaude({ ...REPONSE, citations: [
+    { code: "B-2", extrait: "Texte B" },
+    { code: "B-2", extrait: "phrase absente du document" },
+    { code: "D-4", extrait: "Texte D" }, // document reel, mais pas parmi les sources
+    { code: "B-2", extrait: " " },
+  ] });
+  assert.deepEqual((await poster(assistant, { question: "Q" })).corps.citations, [{ code: "B-2", extrait: "Texte B" }]);
+});
+
+test("une reponse coupee en route n'est jamais affichee", async () => {
+  services["/v1/messages"] = () => jsonClaude(REPONSE, "max_tokens");
+  assert.equal((await poster(assistant, { question: "Q" })).code, 502);
 });
 
 test("l'assistant refuse les questions invalides sans aucun appel facture", async () => {
@@ -113,7 +131,9 @@ test("classement et metriques", () => {
 });
 
 test("la page et le serveur visent la meme base, et les cas d'evaluation existent", async () => {
-  const page = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const lire = (f) => readFile(new URL(`../${f}`, import.meta.url), "utf8");
+  const page = await lire("app/base.js");
   assert.ok(page.includes(SUPABASE_URL) && page.includes(SUPABASE_KEY));
-  for (const c of CAS) assert.ok(page.includes(`doc("${c.attendu}"`), `${c.attendu} absent du corpus`);
+  const codes = JSON.parse(await lire("donnees/demo.json")).documents.map((d) => d.codification);
+  for (const c of CAS) assert.ok(codes.includes(c.attendu), `${c.attendu} absent du corpus`);
 });
