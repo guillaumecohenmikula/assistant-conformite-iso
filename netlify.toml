@@ -1,6 +1,5 @@
-# Mode d'emploi lu par Netlify (en local avec `netlify dev` et en ligne).
-# publish   : le dossier servi comme site web (ici la racine du dossier cockpit).
-# functions : le dossier ou vivent nos fonctions serverless.
+# publish   : le dossier servi comme site web (ici la racine du projet).
+# functions : le dossier où vivent les fonctions serverless.
 [build]
   publish = "."
   functions = "netlify/functions"

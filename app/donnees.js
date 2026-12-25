@@ -63,10 +63,20 @@ export async function modifier(table, id, changements) {
   presenter();
   return ligne;
 }
+// Supprime une fiche avec ce qui en dépend : ses messages partent avec elle, et les constats
+// qui la citaient perdent leur lien. Rien ne reste rattaché à une fiche disparue.
 export async function supprimer(table, id) {
   await ecrire(db.from(table).delete().eq("id", id).select("id"));
   brutes[table] = brutes[table].filter((l) => l.id !== id);
+  const lien = { documents: "documentId", audits: "auditId" }[table];
+  const suites = [];
+  if (table !== "commentaires") suites.push(db.from("commentaires").delete().eq("cibleId", id));
+  if (lien) suites.push(db.from("constats").update({ [lien]: "" }).eq(lien, id));
+  const echecs = (await Promise.all(suites)).filter((r) => r.error);
+  brutes.commentaires = brutes.commentaires.filter((m) => m.cibleId !== id);
+  if (lien) brutes.constats = brutes.constats.map((c) => (c[lien] === id ? { ...c, [lien]: "" } : c));
   presenter();
+  if (echecs.length) throw new Error("Fiche supprimée, mais ses messages ou ses liens n'ont pas pu être nettoyés.");
 }
 
 // Rend des documents trouvables par l'assistant : un vecteur par résumé.
@@ -80,9 +90,9 @@ export async function indexer(documents) {
       headers: { "content-type": "application/json", authorization: `Bearer ${session?.access_token ?? ""}` },
       body: JSON.stringify({ textes: lot.map((d) => d.resume), usage: "document" }),
     });
-    const { vecteurs, erreur } = await rep.json().catch(() => ({}));
+    const { modele, vecteurs, erreur } = await rep.json().catch(() => ({}));
     if (!vecteurs) throw new Error(`Indexation impossible : ${erreur ?? `erreur ${rep.status}`}`);
-    await Promise.all(lot.map((d, j) => ecrire(db.from("documents").update({ embedding: vecteurs[j] }).eq("id", d.id).select("id"))));
+    await Promise.all(lot.map((d, j) => ecrire(db.from("documents").update({ embedding: { modele, vecteur: vecteurs[j] } }).eq("id", d.id).select("id"))));
   }
   return aFaire.length;
 }

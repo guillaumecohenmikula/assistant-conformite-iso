@@ -9,9 +9,7 @@ export async function lireDocuments() {
     { headers: { apikey: SUPABASE_KEY } },
   );
   if (!rep.ok) throw new Error(`Lecture du registre : ${rep.status}`);
-  return (await rep.json()).map((d) => ({
-    ...d, embedding: typeof d.embedding === "string" ? JSON.parse(d.embedding) : d.embedding,
-  }));
+  return rep.json();
 }
 
 // Vrai si la requete porte une session valide du cockpit.

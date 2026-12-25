@@ -1,6 +1,6 @@
 // Vectorise les documents du registre (bouton "Indexer") et les questions de l'evaluation.
-// Reserve au compte connecte : l'adresse est publique, l'appel est facture.
-import { vectoriser } from "../lib/recherche.js";
+// Reserve au compte connecte : l'adresse est publique et le quota est partage.
+import { MODELE, vectoriser } from "../lib/recherche.js";
 import { estConnecte } from "../lib/registre.js";
 
 const erreur = (statut, message) => Response.json({ erreur: message }, { status: statut });
@@ -16,7 +16,7 @@ export default async (req) => {
       return erreur(400, "Texte invalide ou trop long (2000 caractères au plus)");
     }
     if (!["query", "document"].includes(usage)) return erreur(400, "Usage attendu : query ou document");
-    return Response.json({ vecteurs: await vectoriser(textes, usage) });
+    return Response.json({ modele: MODELE, vecteurs: await vectoriser(textes, usage) });
   } catch (e) {
     console.error("Vectorisation en echec :", e);
     return erreur(502, "Vectorisation momentanément indisponible");

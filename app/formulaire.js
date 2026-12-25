@@ -16,12 +16,25 @@ function champ({ n, l, t = "text", o, requis, large, aide, max }, valeur = "") {
     ${aide ? html`<small class="doux">${aide}</small>` : ""}</div>`;
 }
 
-export function ouvrirFormulaire({ titre, aide, champs, valeurs = {}, bouton, action }) {
+// Suppression d'une fiche : il faut recopier son code, un clic de trop ne suffit pas.
+export function confirmerSuppression({ code, nom, pertes, conseil, action }) {
+  ouvrirFormulaire({
+    titre: `Supprimer ${nom}`, bouton: "Supprimer définitivement", danger: true,
+    aide: `${pertes.filter(Boolean).join(" ")} C'est définitif. ${conseil ?? ""}`,
+    champs: [{ n: "code", l: `Recopie « ${code} » pour confirmer`, requis: true, large: true }],
+    async action(v) {
+      if (v.code.toLowerCase() !== code.toLowerCase()) throw new Error(`Ce n'est pas « ${code} » : rien n'a été supprimé.`);
+      await action();
+    },
+  });
+}
+
+export function ouvrirFormulaire({ titre, aide, champs, valeurs = {}, bouton, danger, action }) {
   const boite = $("dialogue");
   boite.innerHTML = html`<form novalidate><h2>${titre}</h2>${aide ? html`<p class="doux">${aide}</p>` : ""}
     <div class="champs">${champs.map((c) => champ(c, valeurs[c.n] ?? undefined))}</div>
     <p class="erreur" role="alert"></p>
-    <div class="actions"><button type="button" class="lien" data-fermer>Annuler</button><button class="go">${bouton}</button></div></form>`;
+    <div class="actions"><button type="button" class="lien" data-fermer>Annuler</button><button class="go ${danger ? "danger" : ""}">${bouton}</button></div></form>`;
   const form = boite.querySelector("form");
   const lire = () => {
     const f = new FormData(form);

@@ -3,8 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "local": "node --env-file-if-exists=.env outils/local.mjs",
+    "exemples": "node --env-file-if-exists=.env outils/exemples.mjs",
     "test": "node --test",
     "eval": "node --env-file=.env evals/recherche.mjs"
   },
-  "engines": { "node": ">=22" }
+  "engines": { "node": ">=22.9" }
 }

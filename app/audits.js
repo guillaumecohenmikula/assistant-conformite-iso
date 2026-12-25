@@ -4,7 +4,7 @@ import { ecrireCSV, telecharger } from "./csv.js";
 import { lienFictif } from "./demo.js";
 import { ajouter, etat, modifier, supprimer } from "./donnees.js";
 import { fil } from "./fil.js";
-import { ouvrirFormulaire } from "./formulaire.js";
+import { confirmerSuppression, ouvrirFormulaire } from "./formulaire.js";
 import { enRetard, etatAudit, tauxCloture, TYPES_CONSTAT } from "./regles.js";
 import { aujourdhui, dateCourte, dateLongue, html, joursEntre, lienSur } from "./texte.js";
 import { creerVue, menu } from "./vue.js";
@@ -105,18 +105,22 @@ const exporterAudits = (liste) => telecharger(`audits_${aujourdhui()}.csv`, ecri
 export const actions = {
   "ajouter-audit": () => formulaireAudit(),
   "modifier-audit": (id) => formulaireAudit(parId("audits", id)),
-  async "supprimer-audit"(id) {
-    const n = etat.constats.filter((c) => c.auditId === id).length;
-    if (!confirm(`Supprimer cet audit ? C'est définitif.${n ? ` Ses ${n} constats resteront, sans audit rattaché.` : ""}`)) return;
-    await supprimer("audits", id);
-    message("Audit supprimé.");
+  "supprimer-audit"(id) {
+    const a = parId("audits", id), n = etat.constats.filter((c) => c.auditId === id).length;
+    confirmerSuppression({
+      code: a.datePlanifiee ? dateCourte(a.datePlanifiee) : "audit", nom: "cet audit",
+      pertes: [`« ${a.details || "Audit sans objet"} » et ses messages vont disparaître.`, n && `Constats qui resteront sans audit : ${n}.`],
+      async action() { await supprimer("audits", id); message("Audit supprimé."); },
+    });
   },
   "ajouter-constat": (id) => formulaireConstat(null, id),
   "modifier-constat": (id) => formulaireConstat(parId("constats", id)),
-  async "supprimer-constat"(id) {
-    if (!confirm(`Supprimer le constat ${parId("constats", id).numero} ? C'est définitif.`)) return;
-    await supprimer("constats", id);
-    message("Constat supprimé.");
+  "supprimer-constat"(id) {
+    const c = parId("constats", id);
+    confirmerSuppression({
+      code: c.numero, nom: `le constat ${c.numero}`, pertes: ["Le constat et ses messages vont disparaître."],
+      async action() { await supprimer("constats", id); message("Constat supprimé."); },
+    });
   },
   "exporter-constats-vue": () => exporterConstats(vueActions.affichees()),
   "exporter-constats": () => exporterConstats(etat.constats),

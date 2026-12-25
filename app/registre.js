@@ -4,7 +4,7 @@ import { ecrireCSV, lireCSV, telecharger } from "./csv.js";
 import { ajouter, etat, indexer, modifier, supprimer } from "./donnees.js";
 import { lienFictif } from "./demo.js";
 import { fil } from "./fil.js";
-import { ouvrirFormulaire } from "./formulaire.js";
+import { confirmerSuppression, ouvrirFormulaire } from "./formulaire.js";
 import { aReviser, STATUTS_DOCUMENT, TYPES_DOCUMENT, versionActuelle } from "./regles.js";
 import { aujourdhui, dateCourte, html, lienSur } from "./texte.js";
 import { creerVue, menu } from "./vue.js";
@@ -126,11 +126,15 @@ export const actions = {
   "lire-document": (id) => lireDocument(etat.documents.find((d) => d.id === id)),
   "ajouter-document": () => formulaireDocument(),
   "modifier-document": (id) => formulaireDocument(etat.documents.find((d) => d.id === id)),
-  async "supprimer-document"(id) {
+  "supprimer-document"(id) {
     const d = etat.documents.find((x) => x.id === id);
-    if (!confirm(`Supprimer ${d.codification} et tout son historique ? C'est définitif.`)) return;
-    await supprimer("documents", id);
-    message(`${d.codification} supprimé.`);
+    const messages = etat.commentaires.filter((m) => m.cibleId === id).length, constats = etat.constats.filter((c) => c.documentId === id).length;
+    confirmerSuppression({
+      code: d.codification, nom: `la fiche ${d.codification}`,
+      pertes: [`« ${d.nom} » et son historique vont disparaître du registre.`, messages && `Messages supprimés avec elle : ${messages}.`, constats && `Constats qui perdront leur lien : ${constats}.`],
+      conseil: "Pour garder une trace, choisis plutôt Modifier, puis le statut « Archivé ».",
+      async action() { await supprimer("documents", id); message(`${d.codification} supprimé.`); },
+    });
   },
   "exporter-registre-vue": () => exporter(vue.affichees()),
   "exporter-registre": () => exporter(etat.documents),

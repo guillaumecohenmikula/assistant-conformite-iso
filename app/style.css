@@ -40,7 +40,7 @@ body:not(.connecte) .auth-only,body.connecte .visiteur-only{display:none!importa
 .go{background:var(--violet);color:#fff;border:0}.go:hover{background:#3a2180}.go:disabled{opacity:.6;cursor:progress}
 .second,summary{background:none;border:1.5px solid var(--encre);color:var(--encre)}.second:hover,summary:hover{background:var(--survol)}
 .lien{background:none;border:0;padding:4px 0;color:var(--tampon);text-decoration:underline;text-underline-offset:3px;font-weight:550;text-align:start}
-.danger{color:var(--rouge)}
+.danger{color:var(--rouge)}.go.danger{background:var(--rouge);color:var(--fond)}
 #vues{min-height:0}.attente{padding:32px 24px;color:var(--doux)}
 .vue{display:grid;grid-template-columns:minmax(0,1fr) minmax(400px,37%);height:100%}
 .liste{display:flex;flex-direction:column;min-height:0;padding-top:20px}
@@ -94,11 +94,11 @@ button.code[aria-pressed=true]{box-shadow:inset 0 -4px var(--violet)}
 .reponse{overflow-y:auto;padding:32px 40px 40px}.reponse>*{max-width:68ch}.reponse>p{font-size:17px;line-height:1.6;margin-top:14px}
 .reponse h1{font-size:30px;text-wrap:balance}
 .reponse .couverture{font-weight:700;font-size:16px;width:fit-content;border-radius:4px;padding:3px 10px;color:var(--nuit);background:#b5dccb}
-.reponse .couverture.partielle{background:var(--jaune)}.reponse .couverture.absente{background:#f3b6c0}.reponse .attente{padding:0}
+.reponse .couverture.partielle{background:var(--jaune)}.reponse .couverture:is(.absente,.nonverifiee){background:#f3b6c0}.reponse .attente{padding:0}
 .reponse>.second{margin-top:16px}
 .exemples{margin-top:24px;border-top:1px solid var(--trait)}
 .exemples button{width:100%;background:none;border:0;border-bottom:1px solid var(--trait);padding:14px 8px;text-align:start;font-size:17px;font-weight:550}.exemples button:hover{background:var(--survol)}
-.sources li{display:flex;align-items:center;gap:12px}.sources span:last-child{margin-inline-start:auto;white-space:nowrap}.sources+p{margin-top:10px}
+.sources li{display:flex;align-items:center;gap:12px}.sources .doux{margin-inline-start:auto;white-space:nowrap}.sources+p{margin-top:10px}
 .surveiller h2{font-size:20px;font-stretch:90%;margin-bottom:8px}
 .surveiller a{display:block;color:inherit;text-decoration:none;border-top:1px solid var(--trait);padding:14px 8px}.surveiller a:hover{background:var(--survol)}
 .surveiller b{display:block;font-size:30px;line-height:1.15;font-stretch:88%}
