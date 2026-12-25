@@ -2,6 +2,7 @@
 import { $, message } from "./base.js";
 import { ecrireCSV, lireCSV, telecharger } from "./csv.js";
 import { ajouter, etat, indexer, modifier, supprimer } from "./donnees.js";
+import { lienFictif } from "./demo.js";
 import { fil } from "./fil.js";
 import { ouvrirFormulaire } from "./formulaire.js";
 import { aReviser, STATUTS_DOCUMENT, TYPES_DOCUMENT, versionActuelle } from "./regles.js";
@@ -32,7 +33,8 @@ export function ficheDocument(d, { extrait, reduite } = {}) {
     <dl>${[["Type", d.type], ["Indice", v.indice], ["Mis à jour", dateCourte(v.dateMaj)], ["Responsable", d.responsable], ["Diffusion", d.confidentialite], ["Rangé dans", d.localisation]]
       .map(([t, x]) => html`<div><dt>${t}</dt><dd>${x || "Non renseigné"}</dd></div>`)}</dl>
     <p class="resume">${d.resume ? surligner(d.resume, extrait) : html`<span class="doux">Pas de résumé : l'assistant ne connaît pas ce document.</span>`}</p>
-    <div class="actions">${lien ? html`<a class="second" href="${lien}" target="_blank" rel="noopener">Ouvrir le document</a>` : ""}
+    <div class="actions">${lienFictif(d.lien) ? html`<button class="second" data-action="lire-document" data-id="${d.id}">Ouvrir le document</button>`
+      : lien ? html`<a class="second" href="${lien}" target="_blank" rel="noopener">Ouvrir le document</a>` : ""}
       ${reduite ? html`<a class="lien" href="#registre/${d.codification}">Voir dans le registre</a>` : html`<button class="second auth-only" data-action="modifier-document" data-id="${d.id}">Modifier</button>
       <button class="lien danger auth-only" data-action="supprimer-document" data-id="${d.id}">Supprimer</button>`}</div>
     ${reduite ? "" : html`
@@ -40,6 +42,21 @@ export function ficheDocument(d, { extrait, reduite } = {}) {
     <section class="bloc"><h3>Historique</h3><ul>${[...(d.versions ?? [])].reverse().map((x) => html`<li><b>Indice ${x.indice}</b> <span class="doux">${dateCourte(x.dateMaj)}</span><p>${x.description}</p></li>`)}</ul></section>
     ${fil("document", d.id)}`}
   </article></div>`;
+}
+
+// Page de lecture d'un document de démonstration, qui n'a pas de fichier à ouvrir.
+function lireDocument(d) {
+  const v = versionActuelle(d), boite = $("dialogue");
+  boite.innerHTML = html`<article class="lecture" aria-labelledby="lecture-titre">
+    <p class="doux">${d.codification}, indice ${v.indice}</p><h2 id="lecture-titre">${d.nom}</h2>
+    <dl>${[["Type", d.type], ["Responsable", d.responsable], ["Diffusion", d.confidentialite], ["Statut", d.statut], ["Publié le", dateCourte(d.datePublication)], ["Mis à jour", dateCourte(v.dateMaj)]]
+      .map(([t, x]) => html`<div><dt>${t}</dt><dd>${x || "Non renseigné"}</dd></div>`)}</dl>
+    <h3>Objet</h3><p class="resume">${d.resume || "Non renseigné."}</p>
+    <h3>Révisions</h3><ul>${[...(d.versions ?? [])].reverse().map((x) => html`<li><b>Indice ${x.indice}</b>, ${dateCourte(x.dateMaj)} : ${x.description}</li>`)}</ul>
+    <p class="note">Document fictif, créé pour la démonstration : il se limite à cette page. L'assistant répond à partir du texte « Objet ».</p>
+    <form method="dialog" class="actions"><button class="go">Fermer</button></form></article>`;
+  boite.showModal();
+  boite.scrollTop = 0;
 }
 
 const champs = (modif) => [
@@ -106,6 +123,7 @@ function exporter(documents) {
 }
 
 export const actions = {
+  "lire-document": (id) => lireDocument(etat.documents.find((d) => d.id === id)),
   "ajouter-document": () => formulaireDocument(),
   "modifier-document": (id) => formulaireDocument(etat.documents.find((d) => d.id === id)),
   async "supprimer-document"(id) {

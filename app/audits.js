@@ -1,6 +1,7 @@
 // Audits, constats et plans d'action.
 import { message } from "./base.js";
 import { ecrireCSV, telecharger } from "./csv.js";
+import { lienFictif } from "./demo.js";
 import { ajouter, etat, modifier, supprimer } from "./donnees.js";
 import { fil } from "./fil.js";
 import { ouvrirFormulaire } from "./formulaire.js";
@@ -30,7 +31,7 @@ function ficheConstat(c) {
     <header><h2>${c.action || c.constat}</h2><span class="tampon ${retard(c) ? "attente" : ""}">${retard(c) ? "En retard" : c.statut}</span></header>
     ${cases([["Type", TYPES_CONSTAT[c.type]], ["Pilote", c.pilote], ["Échéance", dateCourte(c.echeance)], ["Avancement", `${+c.avancement || 0} %`], ["Norme", c.norme], ["Processus", c.processus]])}
     <div class="actions"><button class="second auth-only" data-action="modifier-constat" data-id="${c.id}">Modifier</button>
-      ${preuve ? html`<a class="second" href="${preuve}" target="_blank" rel="noopener">Ouvrir la preuve</a>` : ""}
+      ${lienFictif(c.preuve) ? html`<span class="doux">Preuve déposée (fictive, sans fichier à ouvrir)</span>` : preuve ? html`<a class="second" href="${preuve}" target="_blank" rel="noopener">Ouvrir la preuve</a>` : ""}
       <button class="lien danger auth-only" data-action="supprimer-constat" data-id="${c.id}">Supprimer</button></div>
     ${c.action ? texte("Ce qui a été constaté", c.constat) : ""}${texte("Risque", c.risque)}${texte("Causes", c.causes)}${texte("Commentaire", c.commentaire)}
     <section class="bloc"><h3>Origine</h3><ul><li>${a ? html`<a href="#audits/${a.id}">${nomAudit(a)}</a>` : nomAudit()}</li>

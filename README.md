@@ -73,7 +73,7 @@ confirment ni ne l'infirment : elles étaient déjà toutes réussies.
 ```bash
 cp .env.example .env         # ANTHROPIC_API_KEY et VOYAGE_API_KEY
 npx netlify-cli dev --offline
-npm test                     # 17 tests, API simulées
+npm test                     # 18 tests, API simulées
 npm run eval                 # évaluation réelle, consomme quelques tokens Voyage
 ```
 

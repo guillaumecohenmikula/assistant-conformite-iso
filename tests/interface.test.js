@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { html, lienSur, joursEntre, decaler, normaliser } from "../app/texte.js";
-import { decalage, recaler } from "../app/demo.js";
+import { decalage, lienFictif, recaler } from "../app/demo.js";
 import { ecrireCSV, lireCSV } from "../app/csv.js";
 import { aReviser, enRetard, etatAudit, tauxCloture } from "../app/regles.js";
 
@@ -14,6 +14,11 @@ test("html echappe les valeurs, sauf ce qu'il a deja produit", () => {
 test("seuls les liens web sont cliquables", () => {
   assert.equal(lienSur("https://exemple.fr"), "https://exemple.fr");
   for (const v of ["javascript:alert(1)", " javascript:x", "data:text/html,x", "", null]) assert.equal(lienSur(v), "");
+});
+
+test("seules les adresses inventees de la demo sont fictives", () => {
+  for (const v of ["https://exemple/pro-inc-008", "https://exemple"]) assert.equal(lienFictif(v), true);
+  for (const v of ["https://exemple.fr/doc", "https://intranet/exemple/doc", "", null]) assert.equal(lienFictif(v), false);
 });
 
 test("les dates traversent les changements d'heure et d'annee", () => {

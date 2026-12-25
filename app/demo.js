@@ -8,6 +8,9 @@ const FIN_DU_JEU = "2026-07-21"; // tout ce qui a été créé ensuite garde ses
 const DATES = ["datePublication", "datePlanifiee", "dateRealisee", "echeance", "dateRealisation", "date"];
 const NOMS = ["responsable", "pilote", "auditeur", "auteur"];
 
+// Les fichiers du jeu de données n'existent pas : leurs adresses (https://exemple/...) ne mènent nulle part.
+export const lienFictif = (v) => /^https?:\/\/exemple(\/|$)/i.test(v ?? "");
+
 // Par semaines entières, pour qu'un audit prévu un lundi reste un lundi.
 export const decalage = (jour) => Math.max(0, Math.floor(joursEntre(REFERENCE, jour) / 7) * 7);
 
