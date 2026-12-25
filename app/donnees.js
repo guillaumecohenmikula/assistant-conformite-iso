@@ -46,7 +46,7 @@ export async function charger() {
 async function ecrire(requete) {
   const { data, error } = await requete;
   if (error) throw new Error(`Enregistrement impossible : ${error.message}`);
-  if (!data.length) throw new Error("Enregistrement refusé : ta session a peut-être expiré, reconnecte-toi.");
+  if (!data.length) throw new Error("Enregistrement refusé : ce compte peut lire le registre, mais pas le modifier. Connecte-toi avec un compte éditeur.");
   return data;
 }
 
