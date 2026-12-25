@@ -10,7 +10,7 @@ qu'il cite, ou qui dit que le registre ne contient pas la réponse.
 
 **Mon rôle.** Cadrage, conception et tests ; développement avec Claude Code.
 
-**[Voir la démo](https://leapp-ia.netlify.app)** (version antérieure à ce dépôt, données et nomenclature fictives)
+**[Voir la démo](https://leapp-ia.netlify.app)** (données et nomenclature fictives)
 
 ![Une question, la réponse de l'assistant et le document cité, passage surligné](docs/apercu.png)
 

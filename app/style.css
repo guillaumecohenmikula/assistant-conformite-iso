@@ -98,7 +98,7 @@ button.code[aria-pressed=true]{box-shadow:inset 0 -4px var(--violet)}
 .reponse>.second{margin-top:16px}
 .exemples{margin-top:24px;border-top:1px solid var(--trait)}
 .exemples button{width:100%;background:none;border:0;border-bottom:1px solid var(--trait);padding:14px 8px;text-align:start;font-size:17px;font-weight:550}.exemples button:hover{background:var(--survol)}
-.sources li{display:flex;align-items:center;gap:12px}.sources .doux{margin-inline-start:auto;white-space:nowrap}.sources+p{margin-top:10px}
+.sources li{display:flex;align-items:center;gap:4px 12px;flex-wrap:wrap}.sources .code{flex:none}.sources li>span:not(.doux){flex:1 1 9ch;min-width:0}.sources .doux{margin-inline-start:auto;white-space:nowrap}.sources+p{margin-top:10px}
 .surveiller h2{font-size:20px;font-stretch:90%;margin-bottom:8px}
 .surveiller a{display:block;color:inherit;text-decoration:none;border-top:1px solid var(--trait);padding:14px 8px}.surveiller a:hover{background:var(--survol)}
 .surveiller b{display:block;font-size:30px;line-height:1.15;font-stretch:88%}
